@@ -11,12 +11,39 @@ def validate_config():
         "TECH_MAIL_SMTP": config.TECH_MAIL_SMTP,
         "RELAY_MAIL_FOLDER": config.RELAY_MAIL_FOLDER,
         "RELAY_MAIL_SMTP": config.RELAY_MAIL_SMTP,
-        "REQUEST_SUBJECT_PHRASE": config.REQUEST_SUBJECT_PHRASE,
         "BRIDGE_SUBJECT": config.BRIDGE_SUBJECT,
     }
     missing = [name for name, value in required.items() if not str(value).strip()]
     if missing:
         raise ValueError("Заполните параметры config.py: " + ", ".join(missing))
+
+    phrases = config.REQUEST_SUBJECT_PHRASE
+    if (
+        not isinstance(phrases, list)
+        or not phrases
+        or any(not isinstance(phrase, str) or not phrase.strip() for phrase in phrases)
+    ):
+        raise ValueError(
+            "REQUEST_SUBJECT_PHRASE должен быть непустым списком фраз"
+        )
+    normalized_phrases = [phrase.strip().casefold() for phrase in phrases]
+    if len(normalized_phrases) != len(set(normalized_phrases)):
+        raise ValueError("REQUEST_SUBJECT_PHRASE содержит повторяющиеся фразы")
+
+    descriptions = config.REQUEST_SUBJECT_DESCRIPTIONS
+    if not isinstance(descriptions, dict):
+        raise ValueError("REQUEST_SUBJECT_DESCRIPTIONS должен быть словарём")
+    missing_descriptions = [
+        phrase
+        for phrase in phrases
+        if not isinstance(descriptions.get(phrase), str)
+        or not descriptions[phrase].strip()
+    ]
+    if missing_descriptions:
+        raise ValueError(
+            "Добавьте описания в REQUEST_SUBJECT_DESCRIPTIONS: "
+            + ", ".join(missing_descriptions)
+        )
 
     for name in ("SCAN_LIMIT", "POLL_SECONDS", "SEND_RECOVERY_SECONDS"):
         value = getattr(config, name)

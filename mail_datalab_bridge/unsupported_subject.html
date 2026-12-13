@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+    <body style="font-family: Calibri, sans-serif; margin: 0; padding: 0; color: #242424;">
+        <span style="display:none; font-size:0; color:transparent;">mail-bridge:{request_id}</span>
+        <div style="background: #21A038; color: white; padding: 15px;">
+            <h1 style="margin: 0; font-size: 24px;">AI ОАОФР</h1>
+        </div>
+        <div style="padding: 20px;">
+            <p>Уважаемый пользователь!</p>
+            <p>
+                Ваше сообщение не было передано на обработку, поскольку его тема
+                не соответствует ни одному из доступных помощников.
+            </p>
+            <p>На данном почтовом ящике доступны:</p>
+            <ul style="line-height: 1.5;">
+                {assistants_html}
+            </ul>
+            <p>
+                Чтобы направить обращение нужному помощнику, создайте новое письмо,
+                укажите в его теме одну из приведённых выше фраз, а текст вопроса
+                разместите в теле письма.
+            </p>
+            <p>Пожалуйста, не отвечайте на данное уведомление.</p>
+            <p>С уважением,<br>служба автоматизированной обработки обращений</p>
+        </div>
+    </body>
+</html>

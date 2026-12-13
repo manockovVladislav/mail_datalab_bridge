@@ -69,6 +69,18 @@ class OutlookClient:
         stable_value = stable_value or mail.EntryID
         return hashlib.sha256(str(stable_value).encode("utf-8")).hexdigest()[:24]
 
+    @staticmethod
+    def _received_at(mail):
+        """Возвращает Unix-время получения письма Outlook."""
+        try:
+            return float(mail.ReceivedTime.timestamp())
+        except Exception:
+            logging.warning(
+                "Не удалось определить время получения письма",
+                exc_info=True,
+            )
+            return None
+
     def incoming(self, limit):
         items = self.inbox.Items
         items.Sort("[ReceivedTime]", True)
@@ -90,6 +102,7 @@ class OutlookClient:
                         "email": sender,
                         "subject": str(mail.Subject or ""),
                         "body": str(mail.Body or ""),
+                        "received_at": self._received_at(mail),
                     }
                 )
             except Exception:
@@ -134,6 +147,27 @@ class OutlookClient:
         )
         mail.Send()
         logging.info("Ответ передан Outlook для %s", to)
+
+    def send_unsupported_subject(self, to, original_subject, assistants, request_id):
+        subject = f"Re: {original_subject}"
+        mail = self._new_mail(to, subject)
+        template = Path(__file__).with_name("unsupported_subject.html").read_text(
+            encoding="utf-8"
+        )
+        assistants_html = "\n".join(
+            "<li><strong>{}</strong> — {}</li>".format(
+                html.escape(phrase),
+                html.escape(description).replace("\n", "<br>\n"),
+            )
+            for phrase, description in assistants
+        )
+        mail.BodyFormat = 2
+        mail.HTMLBody = (
+            template.replace("{assistants_html}", assistants_html)
+            .replace("{request_id}", request_id)
+        )
+        mail.Send()
+        logging.info("Автоответ о неверной теме передан Outlook для %s", to)
 
     def sent_message_exists(self, subject, marker=None):
         items = self.sent.Items

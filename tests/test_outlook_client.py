@@ -43,6 +43,16 @@ class FakeMail:
         self.deleted = True
 
 
+class FakeOutgoingMail:
+    def __init__(self):
+        self.BodyFormat = None
+        self.HTMLBody = None
+        self.sent = False
+
+    def Send(self):
+        self.sent = True
+
+
 class FakeFolder:
     def __init__(self, entry_id, store_id):
         self.EntryID = entry_id
@@ -62,6 +72,24 @@ class FakeNamespace:
 
 
 class OutlookClientTests(unittest.TestCase):
+    def test_unsupported_subject_reply_escapes_assistant_catalog(self):
+        outgoing = FakeOutgoingMail()
+        client = OutlookClient.__new__(OutlookClient)
+        client._new_mail = lambda to, subject: outgoing
+
+        client.send_unsupported_subject(
+            "user@example.com",
+            "Неверная тема",
+            [("<Отчёты>", "Данные & <анализ>")],
+            "a" * 24,
+        )
+
+        self.assertTrue(outgoing.sent)
+        self.assertEqual(outgoing.BodyFormat, 2)
+        self.assertIn("&lt;Отчёты&gt;", outgoing.HTMLBody)
+        self.assertIn("Данные &amp; &lt;анализ&gt;", outgoing.HTMLBody)
+        self.assertIn("mail-bridge:" + "a" * 24, outgoing.HTMLBody)
+
     def test_only_exact_request_is_deleted_from_personal_relay_inbox(self):
         relay_inbox = FakeFolder("relay-inbox", "personal-store")
         target = FakeMail(
